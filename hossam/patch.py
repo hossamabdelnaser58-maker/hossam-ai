@@ -85,6 +85,27 @@ def build_icons():
 """ % ICON_BG)
 
 
+# ------------------------------------------------------------- bitmap mark
+def build_mark():
+    """Compose can only paint bitmaps and VectorDrawables.
+
+    R.mipmap.ic_launcher resolves to the adaptive-icon XML on API 26+, which throws
+    "Only VectorDrawables and rasterized asset types are supported". So the artwork also
+    ships as one plain PNG that the Compose screens can load.
+    """
+    from PIL import Image
+    b64_path = os.path.join(HERE, "icon512.b64")
+    if not os.path.exists(b64_path):
+        log("WARNING: no icon512.b64 - the bitmap mark is missing")
+        return
+    raw = base64.b64decode("".join(read(b64_path).split()))
+    src = Image.open(io.BytesIO(raw)).convert("RGBA").resize((512, 512), Image.LANCZOS)
+    d = os.path.join(RES, "drawable-nodpi")
+    os.makedirs(d, exist_ok=True)
+    src.save(os.path.join(d, "ic_hossam_mark.png"))
+    log("bitmap mark -> res/drawable-nodpi/ic_hossam_mark.png")
+
+
 # -------------------------------------------------------------------- splash
 def build_splash():
     write(os.path.join(RES, "values", "splash_colors.xml"), """<?xml version="1.0" encoding="utf-8"?>
@@ -178,11 +199,21 @@ def patch_locale():
     log("Arabic locale applied on every launch")
 
 
+
+def safe_mark(text):
+    """Never let a Compose screen point at the adaptive-icon XML.
+
+    painterResource(R.mipmap.ic_launcher) throws on API 26+ because that id resolves to
+    mipmap-anydpi-v26/ic_launcher.xml. The bitmap copy is the only thing Compose may load.
+    """
+    return text.replace("R.mipmap.ic_launcher", "R.drawable.ic_hossam_mark")
+
+
 # ---------------------------------------------------------------- home screen
 def install_home():
     src_kt = os.path.join(HERE, "HossamHomeActivity.kt")
     dst = os.path.join(APP, "java", "ai", "antigem", "HossamHomeActivity.kt")
-    write(dst, read(src_kt))
+    write(dst, safe_mark(read(src_kt)))
     styles = os.path.join(RES, "values", "styles.xml")
     s = read(styles)
     if "Theme.HossamHome" not in s:
@@ -225,7 +256,7 @@ def install_home():
 # ---------------------------------------------------------------- chat screen
 def install_chat():
     src_kt = os.path.join(HERE, "HossamChatActivity.kt")
-    write(os.path.join(APP, "java", "ai", "antigem", "HossamChatActivity.kt"), read(src_kt))
+    write(os.path.join(APP, "java", "ai", "antigem", "HossamChatActivity.kt"), safe_mark(read(src_kt)))
     manifest = os.path.join(APP, "AndroidManifest.xml")
     m = read(manifest)
     if "android.permission.INTERNET" not in m:
@@ -270,6 +301,7 @@ if __name__ == "__main__":
     if not os.path.isdir(APP):
         sys.exit("not an AntiGem checkout: " + APP)
     build_icons()
+    build_mark()
     build_splash()
     patch_label()
     patch_locale()
