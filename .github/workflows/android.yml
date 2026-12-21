@@ -38,11 +38,11 @@ jobs:
           yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
           "$SDK/cmdline-tools/latest/bin/sdkmanager" --install "platform-tools" "platforms;android-37.2" "build-tools;37.0.0" "ndk;27.1.12297006"
           echo "ANDROID_NDK_HOME=$SDK/ndk/27.1.12297006" >> "$GITHUB_ENV"
-      - name: Build the debug APK
+      - name: Build the signed release APK
         working-directory: app-src
         run: |
           set -o pipefail
-          ./gradlew --no-daemon --max-workers=2 --stacktrace :app:assembleDebug 2>&1 | tee ../build.log
+          ./gradlew --no-daemon --max-workers=2 --stacktrace :app:assembleRelease 2>&1 | tee ../build.log
       - name: Verify the APK
         run: |
           SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
@@ -61,7 +61,7 @@ jobs:
         with:
           name: hossam-ai-apk
           path: |
-            app-src/app/build/outputs/apk/**/*.apk
+            app-src/app/build/outputs/apk/release/*.apk
             build.log
       - name: Publish the APK as a release asset
         if: success()
@@ -69,5 +69,5 @@ jobs:
         with:
           tag_name: build-${{ github.run_number }}
           name: Hossam AI build ${{ github.run_number }}
-          files: app-src/app/build/outputs/apk/**/*.apk
+          files: app-src/app/build/outputs/apk/release/*.apk
           fail_on_unmatched_files: true
