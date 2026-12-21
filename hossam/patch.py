@@ -209,6 +209,30 @@ def safe_mark(text):
     return text.replace("R.mipmap.ic_launcher", "R.drawable.ic_hossam_mark")
 
 
+# --------------------------------------------------------- settings robustness
+def drop_foojay():
+    """Remove the toolchain auto-provisioning plugin.
+
+    It is fetched from the Gradle Plugin Portal on every build and that fetch fails on the runner
+    often enough to kill builds ("Plugin [id: 'org.gradle.toolchains.foojay-resolver-convention'] was
+    not found"). The CI image already ships JDK 21, so nothing needs to download a JDK.
+    """
+    path = os.path.join(ROOT, "settings.gradle.kts")
+    if not os.path.exists(path):
+        log("WARNING: no settings.gradle.kts")
+        return
+    src = read(path)
+    if "foojay-resolver-convention" not in src:
+        log("foojay plugin already gone")
+        return
+    src2, n = re.subn(r'plugins\s*\{\s*\n\s*id\("org\.gradle\.toolchains\.foojay-resolver-convention"\)[^}]*\}\s*\n', "", src, count=1)
+    if n:
+        write(path, src2)
+        log("removed the foojay toolchain plugin from settings.gradle.kts")
+    else:
+        log("WARNING: foojay plugin present but not matched")
+
+
 # ---------------------------------------------------------------- signing key
 def install_signing():
     """Give the release build a stable key so every future build installs over the last one.
@@ -322,6 +346,7 @@ if __name__ == "__main__":
     build_icons()
     build_mark()
     install_signing()
+    drop_foojay()
     build_splash()
     patch_label()
     patch_locale()
