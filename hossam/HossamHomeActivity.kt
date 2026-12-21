@@ -1,11 +1,7 @@
 package ai.antigem
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
@@ -73,22 +69,13 @@ class HossamHomeActivity : ComponentActivity() {
     }
 
     private fun openAntiGem(text: String?) {
-        if (!text.isNullOrBlank()) {
-            // AntiGem v2.0.9 exposes no intent that starts a chat with a prompt, so the typed text
-            // travels with him: it goes to the clipboard and he pastes it into the chat input.
-            runCatching {
-                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                clipboard.setPrimaryClip(ClipData.newPlainText("Hossam AI", text))
-            }
-            Toast.makeText(this, "النص اتنسخ — الصقه في الشات", Toast.LENGTH_LONG).show()
-        }
-        val intent = Intent()
-        intent.setClassName(packageName, "ai.antigem.MainActivity")
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        // the composer hands what he typed straight to the chat screen: no clipboard, no paste
+        val intent = Intent(this, HossamChatActivity::class.java)
+        if (!text.isNullOrBlank()) intent.putExtra("prompt", text)
         try {
             startActivity(intent)
         } catch (t: Throwable) {
-            // the home screen stays usable even if the other activity cannot start
+            // the home screen stays usable even if the chat screen cannot start
         }
     }
 }
