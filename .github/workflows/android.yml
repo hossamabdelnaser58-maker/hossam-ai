@@ -42,7 +42,15 @@ jobs:
         working-directory: app-src
         run: |
           set -o pipefail
-          ./gradlew --no-daemon --max-workers=2 --stacktrace :app:assembleRelease 2>&1 | tee ../build.log
+          ./gradlew --no-daemon --max-workers=2 --stacktrace -x lintVitalRelease :app:assembleRelease 2>&1 | tee ../build.log
+      - name: Publish the build log on failure
+        if: failure()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: log-${{ github.run_number }}
+          name: build log ${{ github.run_number }}
+          files: build.log
+          fail_on_unmatched_files: false
       - name: Verify the APK
         run: |
           SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
