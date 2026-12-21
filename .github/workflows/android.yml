@@ -39,16 +39,20 @@ jobs:
       - name: Build the debug APK
         working-directory: app-src
         run: |
+          set -o pipefail
           ./gradlew --no-daemon --max-workers=2 --stacktrace :app:assembleDebug 2>&1 | tee ../build.log
       - name: Verify the APK
         run: |
           SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
           shopt -s nullglob
+          found=0
           for apk in app-src/app/build/outputs/apk/*/*.apk; do
+            found=1
             echo "== $apk"; ls -l "$apk"; sha256sum "$apk"
             "$SDK/build-tools/37.0.0/aapt2" dump badging "$apk" | head -3
             "$SDK/build-tools/37.0.0/apksigner" verify --print-certs "$apk"
           done
+          if [ "$found" -eq 0 ]; then echo "no APK was produced"; exit 1; fi
       - name: Upload the APK and the log
         if: always()
         uses: actions/upload-artifact@v4
@@ -64,3 +68,4 @@ jobs:
           tag_name: build-${{ github.run_number }}
           name: Hossam AI build ${{ github.run_number }}
           files: app-src/app/build/outputs/apk/**/*.apk
+          fail_on_unmatched_files: true
