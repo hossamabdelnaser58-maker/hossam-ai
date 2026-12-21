@@ -222,6 +222,28 @@ def install_home():
     else:
         log("home activity already in the manifest")
 
+# ---------------------------------------------------------------- chat screen
+def install_chat():
+    src_kt = os.path.join(HERE, "HossamChatActivity.kt")
+    write(os.path.join(APP, "java", "ai", "antigem", "HossamChatActivity.kt"), read(src_kt))
+    manifest = os.path.join(APP, "AndroidManifest.xml")
+    m = read(manifest)
+    if "android.permission.INTERNET" not in m:
+        m = m.replace("<application", '<uses-permission android:name="android.permission.INTERNET" />\n    <application', 1)
+        log("INTERNET permission added")
+    if "HossamChatActivity" not in m:
+        chat = """
+        <activity
+            android:name=".HossamChatActivity"
+            android:exported="false"
+            android:label="%s"
+            android:theme="@style/Theme.HossamHome"
+            android:windowSoftInputMode="adjustResize" />
+""" % LABEL
+        m = m.replace("</application>", chat + "    </application>", 1)
+        log("chat activity installed in the manifest")
+    write(manifest, m)
+
 
 # ----------------------------------------------------------------- slim build
 def slim_build():
@@ -255,4 +277,5 @@ if __name__ == "__main__":
         log("identity only: leaving AntiGem's own screens alone")
     else:
         install_home()
+        install_chat()
     log("done")
