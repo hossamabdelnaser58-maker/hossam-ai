@@ -18,7 +18,7 @@ jobs:
       - name: Apply the Hossam AI identity patch
         run: |
           python3 -m pip install --quiet --disable-pip-version-check pillow
-          python3 hossam/patch.py app-src --identity-only
+          python3 hossam/patch.py app-src
       - name: JDK 21
         uses: actions/setup-java@v4
         with:
