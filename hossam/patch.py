@@ -237,6 +237,7 @@ def slim_build():
     marker = 'buildConfigField("boolean", "HAS_CHROOT", "${hasChroot("debug")}")'
     if marker in src and 'isMinifyEnabled = true' not in src.split('release {')[0]:
         src = src.replace(marker, marker + """
+            isDebuggable = false
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
