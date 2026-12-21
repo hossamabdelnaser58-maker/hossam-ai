@@ -223,6 +223,32 @@ def install_home():
         log("home activity already in the manifest")
 
 
+# ----------------------------------------------------------------- slim build
+def slim_build():
+    """Shrink the APK: R8 + resource shrinking for the debug build, and no optional payloads.
+
+    The chroot bridge (~4.4 MB) and the network-interceptor engine (~8.1 MB) are optional features
+    that download on demand, so this build leaves them out and the dex gets shrunk like a release one.
+    """
+    path = os.path.join(ROOT, "app", "build.gradle.kts")
+    src = read(path)
+    original = src
+    src = src.replace('else -> buildType == "debug"', 'else -> false')
+    marker = 'buildConfigField("boolean", "HAS_CHROOT", "${hasChroot("debug")}")'
+    if marker in src and 'isMinifyEnabled = true' not in src.split('release {')[0]:
+        src = src.replace(marker, marker + """
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )""", 1)
+    if src != original:
+        write(path, src)
+        log("debug build now shrinks and leaves out the chroot and netcap payloads")
+    else:
+        log("WARNING: nothing matched in build.gradle.kts for the slim build")
+
 if __name__ == "__main__":
     if not os.path.isdir(APP):
         sys.exit("not an AntiGem checkout: " + APP)
@@ -230,6 +256,7 @@ if __name__ == "__main__":
     build_splash()
     patch_label()
     patch_locale()
+    slim_build()
     if "--identity-only" in sys.argv:
         log("identity only: leaving AntiGem's own screens alone")
     else:
