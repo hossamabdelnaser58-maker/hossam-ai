@@ -1,0 +1,58 @@
+name: build-hossam-ai
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Clone AntiGem (GPLv3) v2.0.9 with its submodules
+        run: |
+          git clone --depth 1 --branch v2.0.9 --recurse-submodules --shallow-submodules https://github.com/antigem/antigem.git app-src
+      - name: JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Go 1.26
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+          cache: false
+      - name: Android SDK 37.2, build-tools 37.0.0, NDK 27.1.12297006
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          echo "sdk.dir=$SDK" > app-src/local.properties
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" --install "platform-tools" "platforms;android-37.2" "build-tools;37.0.0" "ndk;27.1.12297006"
+          echo "ANDROID_NDK_HOME=$SDK/ndk/27.1.12297006" >> "$GITHUB_ENV"
+      - name: Build the debug APK
+        working-directory: app-src
+        run: |
+          ./gradlew --no-daemon --max-workers=2 --stacktrace :app:assembleDebug 2>&1 | tee ../build.log
+      - name: Verify the APK
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          shopt -s nullglob
+          for apk in app-src/app/build/outputs/apk/*/*.apk; do
+            echo "== $apk"; ls -l "$apk"; sha256sum "$apk"
+            "$SDK/build-tools/37.0.0/aapt2" dump badging "$apk" | head -3
+            "$SDK/build-tools/37.0.0/apksigner" verify --print-certs "$apk"
+          done
+      - name: Upload the APK and the log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hossam-ai-apk
+          path: |
+            app-src/app/build/outputs/apk/**/*.apk
+            build.log
+      - name: Publish the APK as a release asset
+        if: success()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Hossam AI build ${{ github.run_number }}
+          files: app-src/app/build/outputs/apk/**/*.apk
