@@ -211,5 +211,8 @@ if __name__ == "__main__":
     build_splash()
     patch_label()
     patch_locale()
-    install_home()
+    if "--identity-only" in sys.argv:
+        log("identity only: leaving AntiGem's own screens alone")
+    else:
+        install_home()
     log("done")
