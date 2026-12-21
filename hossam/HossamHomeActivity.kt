@@ -155,7 +155,7 @@ private fun HomeScreen(onOpen: (String?) -> Unit) {
 private fun BrandMark(size: Int) {
     // the real launcher artwork, never a placeholder letter
     Image(
-        painter = painterResource(R.mipmap.ic_launcher),
+        painter = painterResource(R.drawable.ic_hossam_mark),
         contentDescription = null,
         contentScale = ContentScale.Fit,
         modifier = Modifier
