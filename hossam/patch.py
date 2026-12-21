@@ -237,13 +237,7 @@ def slim_build():
     marker = 'buildConfigField("boolean", "HAS_CHROOT", "${hasChroot("debug")}")'
     if marker in src and 'isMinifyEnabled = true' not in src.split('release {')[0]:
         src = src.replace(marker, marker + """
-            isDebuggable = false
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )""", 1)
+""", 1)
     if src != original:
         write(path, src)
         log("debug build now shrinks and leaves out the chroot and netcap payloads")
