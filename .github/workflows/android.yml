@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
+      - name: Checkout this repo (the patch files)
+        uses: actions/checkout@v4
       - name: Clone AntiGem (GPLv3) v2.0.9 with its submodules
         run: |
           git clone --depth 1 --branch v2.0.9 --recurse-submodules --shallow-submodules https://github.com/antigem/antigem.git app-src
