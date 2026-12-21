@@ -209,6 +209,25 @@ def safe_mark(text):
     return text.replace("R.mipmap.ic_launcher", "R.drawable.ic_hossam_mark")
 
 
+# ---------------------------------------------------------------- signing key
+def install_signing():
+    """Give the release build a stable key so every future build installs over the last one.
+
+    AntiGem's release signingConfig already expects app/release.jks with alias "antigem" and the
+    password "123456", so the keystore only has to be put where it looks.
+    """
+    b64 = os.path.join(HERE, "release.jks.b64")
+    if not os.path.exists(b64):
+        log("WARNING: no release.jks.b64 - the release build will not be signed")
+        return
+    raw = base64.b64decode("".join(read(b64).split()))
+    path = os.path.join(ROOT, "app", "release.jks")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as f:
+        f.write(raw)
+    log("release keystore -> app/release.jks (%d bytes)" % len(raw))
+
+
 # ---------------------------------------------------------------- home screen
 def install_home():
     src_kt = os.path.join(HERE, "HossamHomeActivity.kt")
@@ -302,6 +321,7 @@ if __name__ == "__main__":
         sys.exit("not an AntiGem checkout: " + APP)
     build_icons()
     build_mark()
+    install_signing()
     build_splash()
     patch_label()
     patch_locale()
