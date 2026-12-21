@@ -113,15 +113,34 @@ def build_splash():
 
 # --------------------------------------------------------------------- label
 def patch_label():
+    """The app name lives in plain string resources in v2.0.9 (main, debug, beta)."""
+    changed = 0
+    for rel in (
+        os.path.join("app", "src", "main", "res", "values", "strings.xml"),
+        os.path.join("app", "src", "debug", "res", "values", "strings.xml"),
+        os.path.join("app", "src", "beta", "res", "values", "strings.xml"),
+    ):
+        path = os.path.join(ROOT, rel)
+        if not os.path.exists(path):
+            continue
+        text = read(path)
+        new_text, n = re.subn(r'<string name="app_name">[^<]*</string>',
+                              '<string name="app_name">%s</string>' % LABEL, text)
+        if n:
+            write(path, new_text)
+            changed += n
+    # newer upstream trees derive the label in Gradle instead
     gradle = os.path.join(ROOT, "app", "build.gradle.kts")
     g = read(gradle)
-    new, n = re.subn(r'val label = releaseConfig\.appName\(buildType\)[^\n]*',
-                     'val label = "%s"' % LABEL, g)
-    if n == 0:
-        log("WARNING: label line not found in app/build.gradle.kts")
+    g2, n = re.subn(r'val label = releaseConfig\.appName\(buildType\)[^\n]*',
+                    'val label = "%s"' % LABEL, g)
+    if n:
+        write(gradle, g2)
+        changed += n
+    if changed:
+        log("launcher label -> %s (%d places)" % (LABEL, changed))
     else:
-        write(gradle, new)
-        log("launcher label -> %s" % LABEL)
+        log("WARNING: no app_name resource found - the label is unchanged")
 
 
 # ------------------------------------------------------------- Arabic locale
