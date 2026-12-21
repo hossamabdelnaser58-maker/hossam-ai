@@ -38,17 +38,11 @@ jobs:
           yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
           "$SDK/cmdline-tools/latest/bin/sdkmanager" --install "platform-tools" "platforms;android-37.2" "build-tools;37.0.0" "ndk;27.1.12297006"
           echo "ANDROID_NDK_HOME=$SDK/ndk/27.1.12297006" >> "$GITHUB_ENV"
-      - name: Pin the netcap engine hash
-        run: |
-          cd app-src
-          if [ -f scripts/netcap_release/netcap_release.sh ]; then
-            bash scripts/netcap_release/netcap_release.sh pin || echo "pin script failed"
-          fi
       - name: Build the signed release APK
         working-directory: app-src
         run: |
           set -o pipefail
-          ./gradlew --no-daemon --max-workers=2 --stacktrace -x lintVitalRelease :app:assembleRelease 2>&1 | tee ../build.log
+          ./gradlew --no-daemon --max-workers=2 --stacktrace -x lintVitalRelease -Pnetcap=bundle :app:assembleRelease 2>&1 | tee ../build.log
       - name: Publish the build log on failure
         if: failure()
         uses: softprops/action-gh-release@v2
