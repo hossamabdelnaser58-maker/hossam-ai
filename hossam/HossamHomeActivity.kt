@@ -63,12 +63,16 @@ class HossamHomeActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                HomeScreen(onOpen = { openAntiGem(it) })
+                HomeScreen(
+                    onChat = { text -> openChat(text) },
+                    onPage = { link -> openPage(link) },
+                    onMiniApps = { openMiniApps() }
+                )
             }
         }
     }
 
-    private fun openAntiGem(text: String?) {
+    private fun openChat(text: String?) {
         // the composer hands what he typed straight to the chat screen: no clipboard, no paste
         val intent = Intent(this, HossamChatActivity::class.java)
         if (!text.isNullOrBlank()) intent.putExtra("prompt", text)
@@ -78,10 +82,42 @@ class HossamHomeActivity : ComponentActivity() {
             // the home screen stays usable even if the chat screen cannot start
         }
     }
+
+    /**
+     * AntiGem has no separate activity per screen: its terminal, code editor, file explorer and settings are pages of
+     * MainActivity, and it opens them through its own link scheme (ai.antigem.action.HOME_SHOW + antigem://page/...).
+     * That is the route its own widgets and shortcuts use, so we use the same one.
+     */
+    private fun openPage(link: String) {
+        val intent = Intent().setClassName(this, "ai.antigem.MainActivity")
+        intent.action = "ai.antigem.action.HOME_SHOW"
+        intent.data = android.net.Uri.parse(link)
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            startActivity(intent)
+        } catch (t: Throwable) {
+            // never crash the home screen because a page would not open
+        }
+    }
+
+    /** Mini apps is the only separate tools activity AntiGem ships. */
+    private fun openMiniApps() {
+        val intent = Intent().setClassName(this, "ai.antigem.ui.miniapps.MiniAppsActivity")
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            startActivity(intent)
+        } catch (t: Throwable) {
+            // never crash the home screen because a page would not open
+        }
+    }
 }
 
 @Composable
-private fun HomeScreen(onOpen: (String?) -> Unit) {
+private fun HomeScreen(
+    onChat: (String?) -> Unit,
+    onPage: (String) -> Unit,
+    onMiniApps: () -> Unit
+) {
     var draft by remember { mutableStateOf("") }
     Column(
         modifier = Modifier
@@ -96,7 +132,7 @@ private fun HomeScreen(onOpen: (String?) -> Unit) {
                 .padding(horizontal = 18.dp)
         ) {
             Spacer(Modifier.height(18.dp))
-            TopBar()
+            TopBar(onMenu = { onPage("antigem://page/chat") })
             Spacer(Modifier.height(18.dp))
             Text("مساء الخير يا حسام", color = Muted, fontSize = 14.sp)
             Spacer(Modifier.height(4.dp))
@@ -110,7 +146,7 @@ private fun HomeScreen(onOpen: (String?) -> Unit) {
             Spacer(Modifier.height(6.dp))
             Text("اكتب أو اتكلم، وأنا أظبط الباقي.", color = Muted, fontSize = 13.sp)
             Spacer(Modifier.height(16.dp))
-            HeroCard(draft, onDraft = { draft = it }, onSend = { onOpen(draft); draft = "" })
+            HeroCard(draft, onDraft = { draft = it }, onSend = { onChat(draft); draft = "" })
             Spacer(Modifier.height(18.dp))
             Text("أدواتك", color = Muted, fontSize = 13.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Start)
             Spacer(Modifier.height(10.dp))
@@ -122,7 +158,7 @@ private fun HomeScreen(onOpen: (String?) -> Unit) {
                     accent = Jade,
                     sample = "fun greet(name: String) {\n  Text(\"Hello \" + name)\n}",
                     modifier = Modifier.weight(1f),
-                    onClick = { onOpen(null) }
+                    onClick = { onPage("antigem://page/ide") }
                 )
                 ToolCard(
                     title = "الطرفية",
@@ -131,11 +167,11 @@ private fun HomeScreen(onOpen: (String?) -> Unit) {
                     accent = Violet,
                     sample = "> ./run\nBUILD SUCCESSFUL\n> _",
                     modifier = Modifier.weight(1f),
-                    onClick = { onOpen(null) }
+                    onClick = { onPage("antigem://page/terminal") }
                 )
             }
             Spacer(Modifier.height(10.dp))
-            ProjectsCard { onOpen(null) }
+            ProjectsCard { onPage("antigem://page/files") }
             Spacer(Modifier.height(14.dp))
             Text(
                 "Think. Create. Build.",
@@ -146,7 +182,12 @@ private fun HomeScreen(onOpen: (String?) -> Unit) {
             )
             Spacer(Modifier.height(10.dp))
         }
-        BottomBar { onOpen(null) }
+        BottomBar(
+            onHome = { },
+            onChat = { onChat(null) },
+            onTools = onMiniApps,
+            onSettings = { onPage("antigem://settings") }
+        )
         Spacer(Modifier.height(6.dp))
     }
 }
@@ -165,15 +206,16 @@ private fun BrandMark(size: Int) {
 }
 
 @Composable
-private fun TopBar() {
+private fun TopBar(onMenu: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
                 .size(40.dp)
                 .clip(RoundedCornerShape(13.dp))
-                .background(Graphite),
+                .background(Graphite)
+                .clickable { onMenu() },
             contentAlignment = Alignment.Center
-        ) { Icon(Icons.Rounded.Menu, contentDescription = null, tint = Cloud, modifier = Modifier.size(19.dp)) }
+        ) { Icon(Icons.Rounded.Menu, contentDescription = "القائمة", tint = Cloud, modifier = Modifier.size(19.dp)) }
         Spacer(Modifier.weight(1f))
         Text("HOSSAM AI", color = Cloud, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.width(8.dp))
@@ -337,7 +379,12 @@ private fun ProjectsCard(onClick: () -> Unit) {
 }
 
 @Composable
-private fun BottomBar(onClick: () -> Unit) {
+private fun BottomBar(
+    onHome: () -> Unit,
+    onChat: () -> Unit,
+    onTools: () -> Unit,
+    onSettings: () -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -346,10 +393,10 @@ private fun BottomBar(onClick: () -> Unit) {
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        BottomItem("الرئيسية", Icons.Rounded.Home, true, onClick)
-        BottomItem("المحادثة", Icons.Rounded.ChatBubble, false, onClick)
-        BottomItem("الأدوات", Icons.Rounded.Widgets, false, onClick)
-        BottomItem("الإعدادات", Icons.Rounded.Settings, false, onClick)
+        BottomItem("الرئيسية", Icons.Rounded.Home, true, onHome)
+        BottomItem("المحادثة", Icons.Rounded.ChatBubble, false, onChat)
+        BottomItem("الأدوات", Icons.Rounded.Widgets, false, onTools)
+        BottomItem("الإعدادات", Icons.Rounded.Settings, false, onSettings)
     }
 }
 
