@@ -259,7 +259,7 @@ private fun ChatTopBar(onNewChat: () -> Unit, onBack: () -> Unit) {
 @Composable
 private fun BrandMarkSmall(size: Int) {
     Image(
-        painter = painterResource(R.mipmap.ic_launcher),
+        painter = painterResource(R.drawable.ic_hossam_mark),
         contentDescription = null,
         contentScale = ContentScale.Fit,
         modifier = Modifier
