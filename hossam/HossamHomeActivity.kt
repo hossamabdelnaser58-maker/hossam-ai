@@ -100,6 +100,14 @@ class HossamHomeActivity : ComponentActivity() {
         }
     }
 
+    private fun openSettings() {
+        try {
+            startActivity(Intent(this, HossamSettingsActivity::class.java))
+        } catch (t: Throwable) {
+            // never crash the home screen
+        }
+    }
+
     /** Mini apps is the only separate tools activity AntiGem ships. */
     private fun openMiniApps() {
         val intent = Intent().setClassName(this, "ai.antigem.ui.miniapps.MiniAppsActivity")
@@ -186,7 +194,7 @@ private fun HomeScreen(
             onHome = { },
             onChat = { onChat(null) },
             onTools = onMiniApps,
-            onSettings = { onPage("antigem://settings") }
+            onSettings = { openSettings() }
         )
         Spacer(Modifier.height(6.dp))
     }
