@@ -66,7 +66,8 @@ class HossamHomeActivity : ComponentActivity() {
                 HomeScreen(
                     onChat = { text -> openChat(text) },
                     onPage = { link -> openPage(link) },
-                    onMiniApps = { openMiniApps() }
+                    onMiniApps = { openMiniApps() },
+                    onSettings = { openSettings() }
                 )
             }
         }
@@ -124,7 +125,8 @@ class HossamHomeActivity : ComponentActivity() {
 private fun HomeScreen(
     onChat: (String?) -> Unit,
     onPage: (String) -> Unit,
-    onMiniApps: () -> Unit
+    onMiniApps: () -> Unit,
+    onSettings: () -> Unit
 ) {
     var draft by remember { mutableStateOf("") }
     Column(
@@ -194,7 +196,7 @@ private fun HomeScreen(
             onHome = { },
             onChat = { onChat(null) },
             onTools = onMiniApps,
-            onSettings = { openSettings() }
+            onSettings = onSettings
         )
         Spacer(Modifier.height(6.dp))
     }
