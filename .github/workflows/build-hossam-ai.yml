@@ -30,6 +30,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: '3.35.7'
           cache: true
       - name: Apply HOSSAM AI branding
         working-directory: app-source
@@ -43,6 +44,9 @@ jobs:
           s = s.replace('colorSchemeSeed: const Color(0xFF6750A4),', 'colorSchemeSeed: const Color(0xFF0B806B),')
           s = s.replace('themeMode: ThemeMode.system,', 'themeMode: ThemeMode.dark,')
           p.write_text(s)
+          p = Path('test/widget_test.dart')
+          if p.exists():
+              p.write_text(p.read_text().replace("expect(find.text('FlutterClaw'), findsAny);", "expect(find.text('HOSSAM AI'), findsAny);"))
           p = Path('android/app/src/main/AndroidManifest.xml')
           p.write_text(p.read_text().replace('android:label="FlutterClaw"', 'android:label="HOSSAM AI"'))
           p = Path('android/app/build.gradle.kts')
@@ -85,7 +89,7 @@ jobs:
           PY
       - name: Build Android APK
         working-directory: app-source
-        run: flutter build apk --release --android-skip-build-dependency-validation
+        run: flutter build apk --release
       - name: Prepare source ZIP
         run: cd app-source && zip -qr ../HOSSAM-AI-source.zip . -x '.git/*' '.dart_tool/*' 'build/*'
       - name: Upload APK and source ZIP
