@@ -54,7 +54,7 @@ jobs:
                   data['reviewConfiguration'] = 'راجع إعداداتك وابدأ HOSSAM AI.' if f.name == 'app_ar.arb' else 'Review your configuration and start HOSSAM AI.'
               if 'startFlutterClaw' in data:
                   data['startFlutterClaw'] = 'ابدأ HOSSAM AI' if f.name == 'app_ar.arb' else 'Start HOSSAM AI'
-              f.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\\n')
+              f.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n')
           p = Path('README.md')
           if p.exists(): p.write_text(p.read_text().replace('# FlutterClaw', '# HOSSAM AI (based on FlutterClaw)', 1))
           PY
