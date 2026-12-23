@@ -69,6 +69,20 @@ jobs:
         working-directory: app-source
         run: flutter test --no-pub
         continue-on-error: true
+      - name: Upgrade Gradle wrapper for current Flutter
+        working-directory: app-source
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('android/gradle/wrapper/gradle-wrapper.properties')
+          s = p.read_text()
+          import re
+          s, n = re.subn(r'distributionUrl=.*', 'distributionUrl=https\\://services.gradle.org/distributions/gradle-9.3.1-bin.zip', s)
+          if n != 1:
+              raise SystemExit('Could not safely update Gradle distributionUrl')
+          p.write_text(s)
+          PY
       - name: Build Android APK
         working-directory: app-source
         run: flutter build apk --release
