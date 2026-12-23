@@ -19,7 +19,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: flutterclaw/flutterclaw
-          ref: master
+          ref: 57fd65b50a9310c009c567850761d8cd82b9645e
           path: app-source
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -40,10 +40,65 @@ jobs:
           from pathlib import Path
           import json
           p = Path('lib/app.dart')
-          s = p.read_text().replace("title: 'FlutterClaw',", "title: 'HOSSAM AI',")
+          s = p.read_text()
+          s = s.replace("import 'package:firebase_analytics/firebase_analytics.dart';\\n", '')
+          s = s.replace('    final analytics = FirebaseAnalytics.instance;\\n\\n', '')
+          s = s.replace('        navigatorObservers: [\\n          FirebaseAnalyticsObserver(analytics: analytics),\\n        ],\\n', '')
+          s = s.replace("title: 'FlutterClaw',", "title: 'HOSSAM AI',")
           s = s.replace('colorSchemeSeed: const Color(0xFF6750A4),', 'colorSchemeSeed: const Color(0xFF0B806B),')
           s = s.replace('themeMode: ThemeMode.system,', 'themeMode: ThemeMode.dark,')
           p.write_text(s)
+          p = Path('lib/main.dart')
+          s = p.read_text()
+          s = s.replace("import 'package:firebase_core/firebase_core.dart';\\n", '')
+          s = s.replace("import 'package:flutterclaw/firebase_options.dart';\\n", '')
+          s = s.replace("  // Initialize Firebase\\n  await Firebase.initializeApp(\\n    options: DefaultFirebaseOptions.currentPlatform,\\n  );\\n\\n", '')
+          p.write_text(s)
+          p = Path('lib/services/analytics_service.dart')
+          p.write_text("""import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// Analytics is intentionally disabled in this community build. No app usage
+/// events are sent to the upstream project's Firebase account.
+class AnalyticsService {
+  Future<void> logScreenView({
+    required String screenName,
+    String? screenClass,
+  }) async {}
+
+  Future<void> logTap({
+    required String name,
+    Map<String, Object>? parameters,
+  }) async {}
+
+  Future<void> logAction({
+    required String name,
+    Map<String, Object>? parameters,
+  }) async {}
+}
+
+final analyticsServiceProvider = Provider<AnalyticsService>((ref) {
+  return AnalyticsService();
+});
+""")
+          p = Path('test/widget_test.dart')
+          s = p.read_text()
+          s = s.replace("import 'package:firebase_core/firebase_core.dart';\\n", '')
+          s = s.replace("import 'package:firebase_core_platform_interface/test.dart';\\n", '')
+          s = s.replace("  setUpAll(() async {\\n    setupFirebaseCoreMocks();\\n    await Firebase.initializeApp();\\n  });\\n\\n", '')
+          p.write_text(s)
+          p = Path('pubspec.yaml')
+          s = p.read_text()
+          s = s.replace('  firebase_core: ^4.5.0\\n', '')
+          s = s.replace('  firebase_analytics: ^12.1.3\\n', '')
+          s = s.replace('  firebase_core_platform_interface: ^6.0.2\\n', '')
+          p.write_text(s)
+          p = Path('android/app/build.gradle.kts')
+          s = p.read_text().replace('    // START: FlutterFire Configuration\\n    id("com.google.gms.google-services")\\n    // END: FlutterFire Configuration\\n', '')
+          p.write_text(s)
+          p = Path('android/settings.gradle.kts')
+          s = p.read_text().replace('    // START: FlutterFire Configuration\\n    id("com.google.gms.google-services") version("4.3.15") apply false\\n    // END: FlutterFire Configuration\\n', '')
+          p.write_text(s)
+          Path('lib/firebase_options.dart').unlink(missing_ok=True)
           p = Path('test/widget_test.dart')
           if p.exists():
               p.write_text(p.read_text().replace("expect(find.text('FlutterClaw'), findsAny);", "expect(find.text('HOSSAM AI'), findsAny);"))
@@ -67,12 +122,10 @@ jobs:
         run: flutter pub get
       - name: Analyze source
         working-directory: app-source
-        run: flutter analyze --no-pub
-        continue-on-error: true
+        run: flutter analyze --no-pub --no-fatal-infos
       - name: Run tests
         working-directory: app-source
         run: flutter test --no-pub
-        continue-on-error: true
       - name: Upgrade Gradle wrapper for current Flutter
         working-directory: app-source
         shell: bash
