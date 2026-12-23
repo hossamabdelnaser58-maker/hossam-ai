@@ -55,31 +55,28 @@ jobs:
           s = s.replace("  // Initialize Firebase\n  await Firebase.initializeApp(\n    options: DefaultFirebaseOptions.currentPlatform,\n  );\n\n", '')
           p.write_text(s)
           p = Path('lib/services/analytics_service.dart')
-          p.write_text("""import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-/// Analytics is intentionally disabled in this community build. No app usage
-/// events are sent to the upstream project's Firebase account.
-class AnalyticsService {
-  Future<void> logScreenView({
-    required String screenName,
-    String? screenClass,
-  }) async {}
-
-  Future<void> logTap({
-    required String name,
-    Map<String, Object>? parameters,
-  }) async {}
-
-  Future<void> logAction({
-    required String name,
-    Map<String, Object>? parameters,
-  }) async {}
-}
-
-final analyticsServiceProvider = Provider<AnalyticsService>((ref) {
-  return AnalyticsService();
-});
-""")
+          p.write_text(
+              "import 'package:flutter_riverpod/flutter_riverpod.dart';\\n\\n"
+              "/// Analytics is intentionally disabled in this community build. No app usage\\n"
+              "/// events are sent to the upstream project's Firebase account.\\n"
+              "class AnalyticsService {\\n"
+              "  Future<void> logScreenView({\\n"
+              "    required String screenName,\\n"
+              "    String? screenClass,\\n"
+              "  }) async {}\\n"
+              "  Future<void> logTap({\\n"
+              "    required String name,\\n"
+              "    Map<String, Object>? parameters,\\n"
+              "  }) async {}\\n"
+              "  Future<void> logAction({\\n"
+              "    required String name,\\n"
+              "    Map<String, Object>? parameters,\\n"
+              "  }) async {}\\n"
+              "}\\n"
+              "final analyticsServiceProvider = Provider<AnalyticsService>((ref) {\\n"
+              "  return AnalyticsService();\\n"
+              "});\\n"
+          )
           p = Path('test/widget_test.dart')
           s = p.read_text()
           s = s.replace("import 'package:firebase_core/firebase_core.dart';\n", '')
