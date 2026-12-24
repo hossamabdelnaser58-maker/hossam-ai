@@ -22,6 +22,8 @@ jobs:
           java-version: '21'
       - name: Install dependencies
         run: npm install
+      - name: Check JavaScript syntax
+        run: node --check server/index.js && node --check server/providers.js && node --check www/app.js
       - name: Run backend tests
         run: npm test
       - name: Add Android platform
