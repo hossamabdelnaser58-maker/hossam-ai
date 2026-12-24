@@ -1,0 +1,14 @@
+services:
+  hermes:
+    image: nousresearch/hermes-agent:latest
+    container_name: hossam-hermes
+    restart: unless-stopped
+    command: ["gateway", "run"]
+    environment:
+      HERMES_UID: "${HERMES_UID:-10000}"
+      HERMES_GID: "${HERMES_GID:-10000}"
+    volumes:
+      - ./hermes-data:/opt/data
+    # Keep the service private. Put a TLS tunnel/reverse proxy in front.
+    ports:
+      - "127.0.0.1:9120:9120"
