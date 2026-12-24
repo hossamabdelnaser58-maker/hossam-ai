@@ -51,7 +51,30 @@ app.post('/api/chat', async (req, res) => {
       role: ['system', 'user', 'assistant'].includes(m.role) ? m.role : 'user',
       content: typeof m.content === 'string' ? m.content.slice(0, 30000) : (Array.isArray(m.content) ? m.content.slice(0, 4).map(part => {
         if (part?.type === 'text' && typeof part.text === 'string') return { type: 'text', text: part.text.slice(0, 30000) };
-        if (part?.type === 'image_url' && typeof part.image_url?.url === 'string' && /^data:image\\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(part.image_url.url) && part.image_url.url.length <= 8_000_000) return { type: 'image_url', image_url: { url: part.image_url.url } };
+        if (part?.type === 'image_url' && typeof part.image_url?.url === 'string' && new RegExp('^data:image/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+ && part.image_url.url.length <= 8_000_000) return { type: 'image_url', image_url: { url: part.image_url.url } };
+        return null;
+      }).filter(Boolean) : ''
+    }));
+    const upstream = await fetch(provider.baseUrl.replace(/\/+$/, '') + '/chat/completions', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + provider.apiKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: chosenModel, messages: safeMessages, temperature: Math.min(1.5, Math.max(0, Number(temperature) || 0.7)) }),
+      signal: AbortSignal.timeout(90_000)
+    });
+    const data = await upstream.json().catch(() => ({}));
+    if (!upstream.ok) return res.status(upstream.status >= 500 ? 502 : upstream.status).json({ error: data.error?.message || data.message || 'تعذر على مزود الذكاء الاصطناعي إكمال الطلب.' });
+    const answer = data.choices?.[0]?.message?.content;
+    if (typeof answer !== 'string' || !answer.trim()) return res.status(502).json({ error: 'وصل رد غير مفهوم من المزود.' });
+    res.json({ text: answer, usage: data.usage || null, model: chosenModel, provider: provider.id });
+  } catch (error) {
+    const timeout = error.name === 'TimeoutError' || error.name === 'AbortError';
+    res.status(timeout ? 504 : 500).json({ error: timeout ? 'انتهت مهلة الرد. حاول مرة أخرى.' : 'حدث خطأ داخلي في الخادم.' });
+  }
+});
+
+app.get('*', (_req, res) => res.sendFile(path.join(__dirname, '..', 'www', 'index.html')));
+app.listen(PORT, () => console.log('AL MOALLEM API listening on ' + PORT));
+).test(part.image_url.url) && part.image_url.url.length <= 8_000_000) return { type: 'image_url', image_url: { url: part.image_url.url } };
         return null;
       }).filter(Boolean) : ''
     }));
