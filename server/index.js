@@ -28,7 +28,7 @@ app.use(express.static(path.join(__dirname, '..', 'www')));
 
 app.get('/api/health', (_req, res) => {
   const providers = listProviders();
-  res.json({ ok: true, configured: providers.length > 0, providers: providers.length });
+  res.json({ ok: true, configured: providers.length > 0, providers: providers.length, webSearchConfigured: Boolean(process.env.TAVILY_API_KEY), imageGenerationConfigured: Boolean(process.env.IMAGE_API_BASE_URL && process.env.IMAGE_API_KEY && process.env.IMAGE_MODEL) });
 });
 
 app.get('/api/models', (_req, res) => {
