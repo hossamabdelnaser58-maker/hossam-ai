@@ -99,5 +99,42 @@ app.post('/api/chat', async (req, res) => {
   }
 });
 
-app.get('*', (_req, res) => res.sendFile(path.join(__dirname, '..', 'www', 'index.html')));
+
+app.post('/api/search', async (req, res) => {
+  try {
+    const query = String(req.body?.query || '').trim().slice(0, 500);
+    if (!query) return res.status(400).json({ error: 'اكتب عبارة البحث أولاً.' });
+    if (!process.env.TAVILY_API_KEY) return res.status(503).json({ error: 'البحث غير مفعّل: يجب ضبط TAVILY_API_KEY على الخادم.' });
+    const response = await fetch('https://api.tavily.com/search', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ api_key: process.env.TAVILY_API_KEY, query, search_depth: 'basic', max_results: 6, include_answer: true }),
+      signal: AbortSignal.timeout(25000)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) return res.status(502).json({ error: data.message || 'تعذر تنفيذ البحث.' });
+    res.json({ answer: data.answer || '', results: (data.results || []).slice(0, 6).map(x => ({ title: x.title, url: x.url, content: String(x.content || '').slice(0, 1200) })) });
+  } catch { res.status(504).json({ error: 'انتهت مهلة البحث.' }); }
+});
+
+app.post('/api/images', async (req, res) => {
+  try {
+    const prompt = String(req.body?.prompt || '').trim().slice(0, 1500);
+    if (!prompt) return res.status(400).json({ error: 'اكتب وصف الصورة أولاً.' });
+    const baseUrl = process.env.IMAGE_API_BASE_URL;
+    const apiKey = process.env.IMAGE_API_KEY;
+    const model = process.env.IMAGE_MODEL;
+    if (!baseUrl || !apiKey || !model) return res.status(503).json({ error: 'توليد الصور غير مفعّل: اضبط IMAGE_API_BASE_URL وIMAGE_API_KEY وIMAGE_MODEL على الخادم.' });
+    const response = await fetch(baseUrl.replace(/\\/+$/, '') + '/images/generations', {
+      method: 'POST', headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model, prompt, n: 1, size: '1024x1024', response_format: 'url' }),
+      signal: AbortSignal.timeout(90000)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) return res.status(502).json({ error: data.error?.message || 'فشل توليد الصورة لدى المزود.' });
+    const imageUrl = data.data?.[0]?.url;
+    if (typeof imageUrl !== 'string' || !/^https:\\/\\//.test(imageUrl)) return res.status(502).json({ error: 'استجابة مزود الصور غير صالحة.' });
+    res.json({ url: imageUrl });
+  } catch { res.status(504).json({ error: 'انتهت مهلة توليد الصورة.' }); }
+});
+\napp.get('*', (_req, res) => res.sendFile(path.join(__dirname, '..', 'www', 'index.html')));
 app.listen(PORT, () => console.log('AL MOALLEM API listening on ' + PORT));
