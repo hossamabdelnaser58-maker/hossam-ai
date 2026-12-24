@@ -49,7 +49,7 @@ app.post('/api/chat', async (req, res) => {
     }
     const safeMessages = messages.slice(-30).map(m => ({
       role: ['system', 'user', 'assistant'].includes(m.role) ? m.role : 'user',
-      content: typeof m.content === 'string' ? m.content.slice(0, 30000) : ''
+      content: typeof m.content === 'string' ? m.content.slice(0, 30000) : (Array.isArray(m.content) ? m.content.slice(0, 4).map(part => {\n        if (part?.type === 'text' && typeof part.text === 'string') return { type: 'text', text: part.text.slice(0, 30000) };\n        if (part?.type === 'image_url' && typeof part.image_url?.url === 'string' && /^data:image\\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(part.image_url.url) && part.image_url.url.length <= 8_000_000) return { type: 'image_url', image_url: { url: part.image_url.url } };\n        return null;\n      }).filter(Boolean) : ''
     }));
     const upstream = await fetch(provider.baseUrl.replace(/\/+$/, '') + '/chat/completions', {
       method: 'POST',
