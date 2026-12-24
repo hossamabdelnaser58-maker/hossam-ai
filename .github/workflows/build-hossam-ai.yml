@@ -140,7 +140,7 @@ jobs:
           PY
       - name: Build Android APK
         working-directory: app-source
-        run: flutter build apk --release
+        run: flutter build apk --debug
       - name: Prepare source ZIP
         run: cd app-source && zip -qr ../HOSSAM-AI-source.zip . -x '.git/*' '.dart_tool/*' 'build/*'
       - name: Upload APK and source ZIP
@@ -148,7 +148,7 @@ jobs:
         with:
           name: HOSSAM-AI-Android-and-Source
           path: |
-            app-source/build/app/outputs/flutter-apk/app-release.apk
+            app-source/build/app/outputs/flutter-apk/app-debug.apk
             HOSSAM-AI-source.zip
           if-no-files-found: error
           retention-days: 30
