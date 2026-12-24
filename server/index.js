@@ -124,7 +124,7 @@ app.post('/api/images', async (req, res) => {
     const apiKey = process.env.IMAGE_API_KEY;
     const model = process.env.IMAGE_MODEL;
     if (!baseUrl || !apiKey || !model) return res.status(503).json({ error: 'توليد الصور غير مفعّل: اضبط IMAGE_API_BASE_URL وIMAGE_API_KEY وIMAGE_MODEL على الخادم.' });
-    const response = await fetch(baseUrl.replace(/\\/+$/, '') + '/images/generations', {
+    const response = await fetch(baseUrl.replace(/\/+$/, '') + '/images/generations', {
       method: 'POST', headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
       body: JSON.stringify({ model, prompt, n: 1, size: '1024x1024', response_format: 'url' }),
       signal: AbortSignal.timeout(90000)
@@ -132,7 +132,9 @@ app.post('/api/images', async (req, res) => {
     const data = await response.json().catch(() => ({}));
     if (!response.ok) return res.status(502).json({ error: data.error?.message || 'فشل توليد الصورة لدى المزود.' });
     const imageUrl = data.data?.[0]?.url;
-    if (typeof imageUrl !== 'string' || !/^https:\\/\\//.test(imageUrl)) return res.status(502).json({ error: 'استجابة مزود الصور غير صالحة.' });
+    let validImageUrl = false;
+    try { validImageUrl = typeof imageUrl === 'string' && new URL(imageUrl).protocol === 'https:'; } catch {}
+    if (!validImageUrl) return res.status(502).json({ error: 'استجابة مزود الصور غير صالحة.' });
     res.json({ url: imageUrl });
   } catch { res.status(504).json({ error: 'انتهت مهلة توليد الصورة.' }); }
 });
