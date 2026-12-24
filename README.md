@@ -20,3 +20,13 @@ The workflow also runs on pushes to `main`.
 
 ## Upstream
 https://github.com/flutterclaw/flutterclaw
+
+## Hermes Agent backend (new)
+
+A deployment starter kit for the official Nous Research Hermes Agent is available in [`hermes/`](hermes/README_AR.md).
+
+- [Arabic deployment guide](hermes/README_AR.md)
+- [Docker Compose](hermes/compose.yaml)
+- [Hermes configuration template](hermes/config.yaml.example)
+
+**Architecture note:** the existing Android APK workflow still builds the current FlutterClaw-based client. The Hermes backend is a separate self-hosted service. The current Android client is not yet wired to Hermes' gateway protocol; do not treat this repository as a completed Hermes-branded APK. Remote access requires HTTPS and authentication. Keep all credentials out of Git.
