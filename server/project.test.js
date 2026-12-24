@@ -1,0 +1,1 @@
+const test=require('node:test');const assert=require('node:assert/strict');const p=require('../package.json');test('package metadata',()=>{assert.equal(p.name,'al-moallem-ai');assert.ok(p.scripts.start)});

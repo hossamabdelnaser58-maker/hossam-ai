@@ -1,22 +1,20 @@
-# HOSSAM AI
+# المعلم AI — AL MOALLEM
+مشروع مساعد عربي متعدد الأوضاع، مع واجهة ويب وخادم وسيط وتهيئة Capacitor لبناء Android.
 
-Android AI assistant project based on the open-source FlutterClaw project.
+## الموجود حالياً
+- واجهة RTL متجاوبة وهوية باسم المعلم.
+- أوضاع محادثة عامة، برمجة، دراسة، ترجمة، كتابة وتحليل نصوص.
+- سجل محادثات محلي.
+- إرفاق ملفات نصية وCSV وJSON وملفات الشفرة.
+- إملاء صوتي عبر Web Speech API إذا كان المتصفح يدعمه.
+- خادم Node.js يتصل بمزود يدعم OpenAI Chat Completions.
+- مفتاح المزود يبقى على الخادم في متغيرات البيئة ولا يوضع داخل APK.
 
-## Build
-1. Open the **Actions** tab.
-2. Select **Build HOSSAM AI Android**.
-3. Press **Run workflow**.
-4. When it completes, download **HOSSAM-AI-Android-and-Source** from the run summary.
+## إعداد الخادم
+انسخ .env.example إلى .env ثم عيّن AI_BASE_URL وAI_API_KEY وAI_MODEL. نفّذ npm install ثم npm start. لا ترفع ملف .env إلى GitHub. انشر server على استضافة Node.js مع HTTPS، ثم أدخل عنوانه من إعدادات التطبيق.
 
-The workflow also runs on pushes to `main`.
+## بناء APK
+workflow في .github/workflows/al-moallem-build.yml يبني APK Debug عند push إلى فرع al-moallem. بعد نجاحه، نزّل artifact AL-MOALLEM-debug-apk من تبويب Actions.
 
-## Important
-- Upstream is early alpha; builds and features may be unstable.
-- The workflow tracks upstream `master`; review upstream changes before distributing releases.
-- Many AI providers require API keys. Some offer free tiers/models, but not every API is free.
-- The app requests sensitive permissions for optional device capabilities. Grant only what you use.
-- Retain the upstream MIT license and copyright notice when redistributing source.
-- This repository contains the build pipeline; no APK is claimed until a workflow succeeds.
-
-## Upstream
-https://github.com/flutterclaw/flutterclaw
+## حدود النسخة الحالية
+هذه نسخة أولية قابلة للبناء وليست مساعداً شاملاً مكتملاً بعد: لا يوجد بحث ويب مباشر أو تحليل صور/PDF/Word أو توليد صور أو صوت صادر. هذه الوظائف تحتاج خدمات وتكاملات منفصلة. كما أن استخدام AI يتطلب مزوداً ومفتاحاً صالحاً؛ لا يوجد وصول مجاني غير محدود مضمّن. الخادم الحالي نموذج خاص بسيط وليس جاهزاً للنشر العام دون إضافة مصادقة وحدود استخدام.
