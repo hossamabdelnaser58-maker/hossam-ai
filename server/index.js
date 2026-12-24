@@ -138,5 +138,5 @@ app.post('/api/images', async (req, res) => {
     res.json({ url: imageUrl });
   } catch { res.status(504).json({ error: 'انتهت مهلة توليد الصورة.' }); }
 });
-\napp.get('*', (_req, res) => res.sendFile(path.join(__dirname, '..', 'www', 'index.html')));
+app.get('*', (_req, res) => res.sendFile(path.join(__dirname, '..', 'www', 'index.html')));
 app.listen(PORT, () => console.log('AL MOALLEM API listening on ' + PORT));
