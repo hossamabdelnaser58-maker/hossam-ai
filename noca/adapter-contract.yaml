@@ -1,0 +1,116 @@
+openapi: 3.1.0
+info:
+  title: HOSSAM AI NOCA Adapter (proposed)
+  version: 0.1.0
+  description: >
+    Design contract only. No server implementation is included yet.
+    The adapter must run beside a configured NOCA operator host.
+servers:
+  - url: https://YOUR-HOSSAM-BACKEND.example
+security:
+  - bearerAuth: []
+paths:
+  /v1/agent/capabilities:
+    get:
+      summary: Report whether the NOCA integration is configured and ready
+      responses:
+        "200":
+          description: Capability status; never expose internal hostnames or credentials
+  /v1/agent/tasks:
+    post:
+      summary: Request a computer-use task
+      description: >
+        Require an authenticated user, an allowlisted registered target,
+        prompt length limits, idempotency protection, and explicit confirmation
+        for sensitive actions. Never accept arbitrary shell commands or target URLs.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [prompt]
+              properties:
+                prompt:
+                  type: string
+                  minLength: 1
+                  maxLength: 4000
+                target:
+                  type: string
+                  description: Server-side allowlisted target alias; never a raw host or IP
+                approvalMode:
+                  type: string
+                  enum: [required, conservative]
+                  default: required
+      responses:
+        "202":
+          description: Accepted; returns opaque task ID
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: User is not allowed to use this target or action
+        "409":
+          description: Idempotency conflict or active task conflict
+  /v1/agent/tasks/{taskId}:
+    get:
+      summary: Read task state and sanitized progress
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Task state, approval requirement, and sanitized result
+        "404":
+          description: Task not found or not owned by this user
+  /v1/agent/tasks/{taskId}/approval:
+    post:
+      summary: Record an explicit user approval or rejection
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [decision]
+              properties:
+                decision:
+                  type: string
+                  enum: [approve, reject]
+      responses:
+        "202":
+          description: Decision recorded and forwarded through the adapter
+        "404":
+          description: Task not found or not owned by this user
+  /v1/agent/tasks/{taskId}/cancel:
+    post:
+      summary: Request cooperative cancellation
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "202":
+          description: Cancellation requested
+        "404":
+          description: Task not found or not owned by this user
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque
