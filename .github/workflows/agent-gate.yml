@@ -1,0 +1,43 @@
+name: agent-gate
+# بوابة التحقق: تمنع أي تعديل يكسر الواجهة أو الاختبارات من الوصول للبناء.
+# ملف إضافي بحت: لا يغيّر أي workflow قائم.
+on:
+  pull_request:
+    branches: [al-moallem]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Project gate (syntax + tests + contracts)
+        run: node .agent/agent.mjs gate --profile al-moallem
+
+      - name: Review lenses
+        continue-on-error: true
+        run: node .agent/agent.mjs review --json > .agent/reports/review-ci.json
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-gate-reports
+          path: |
+            .agent/reports/gate-latest.json
+            .agent/reports/review-ci.json
+          if-no-files-found: warn
