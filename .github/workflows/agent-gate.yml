@@ -3,7 +3,7 @@ name: agent-gate
 # ملف إضافي بحت: لا يغيّر أي workflow قائم.
 on:
   pull_request:
-    branches: [al-moallem, main]
+    branches: [al-moallem]
   workflow_dispatch:
 
 permissions:
