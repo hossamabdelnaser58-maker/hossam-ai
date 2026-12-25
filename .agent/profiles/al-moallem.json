@@ -1,0 +1,42 @@
+{
+  "name": "al-moallem",
+  "project": "hossam-ai @ al-moallem (المعلم AI)",
+  "why": "هذه القواعد تلتقط أخطاء وقعت فعلاً في هذا الفرع: مفتاح وضع بدون برومبت، عنصر واجهة مفقود، مسار API غير موجود، وnewline مهرّب ظهر في الكود أربع مرات.",
+  "rules": [
+    {
+      "name": "ui-ids-exist",
+      "type": "ids-in-html",
+      "js": "www/app.js",
+      "html": "www/index.html"
+    },
+    {
+      "name": "every-mode-has-prompt",
+      "type": "mode-pairs",
+      "js": "www/app.js",
+      "html": "www/index.html"
+    },
+    {
+      "name": "client-routes-served",
+      "type": "api-routes",
+      "js": "www/app.js",
+      "server": "server/index.js"
+    },
+    {
+      "name": "no-literal-escaped-newlines",
+      "type": "escaped-newline",
+      "js": "www/app.js"
+    },
+    {
+      "name": "server-hardening-present",
+      "type": "required",
+      "file": "server/index.js",
+      "patterns": ["helmet\\(", "app\\.disable\\('x-powered-by'\\)"]
+    },
+    {
+      "name": "no-keys-in-client",
+      "type": "forbidden",
+      "file": "www/app.js",
+      "patterns": ["sk-[A-Za-z0-9]{20,}", "api[_-]?key\\s*[:=]"]
+    }
+  ]
+}
