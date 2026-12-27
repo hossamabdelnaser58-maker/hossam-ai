@@ -1,32 +1,33 @@
-# HOSSAM AI
+# HOSSAM AI Ultimate
 
-Android AI assistant project based on the open-source FlutterClaw project.
+HOSSAM AI Ultimate is being rebuilt on **AntiGem v2.0.9** as the Android coding workspace and agent foundation.
 
-## Build
-1. Open the **Actions** tab.
-2. Select **Build HOSSAM AI Android**.
-3. Press **Run workflow**.
-4. When it completes, download **HOSSAM-AI-Android-and-Source** from the run summary.
+## Current development status
 
-The workflow also runs on pushes to `main`.
+- Active implementation branch: `feat/hossam-ai-ultimate-antigem`
+- The feature branch is isolated from `main`.
+- The current CI workflow is review-only: it validates the patch and runs Android unit tests; it must not package or publish APKs.
+- No APK is considered approved until source review, compatibility checks and device tests pass.
 
-## Important
-- Upstream is early alpha; builds and features may be unstable.
-- The workflow tracks upstream `master`; review upstream changes before distributing releases.
-- Many AI providers require API keys. Some offer free tiers/models, but not every API is free.
-- The app requests sensitive permissions for optional device capabilities. Grant only what you use.
-- Retain the upstream MIT license and copyright notice when redistributing source.
-- This repository contains the build pipeline; no APK is claimed until a workflow succeeds.
+## Important compatibility and security notes
+
+- The previously inspected APK used package ID `ai.hossam.ultimate`; the current AntiGem base uses `ai.antigem`. A package-ID mismatch prevents an in-place Android update and can make existing app data appear unavailable. Do not uninstall the installed app or clear its data.
+- A release keystore was previously committed to the repository. Treat it as compromised. The feature branch removes the keystore file and no longer installs it from source. Do not reuse it. A replacement signing key must be planned against the existing installed app's signing certificate before any release.
+- Removing the keystore from this branch does not erase it from the existing Git history. History cleanup and key rotation are still required.
+- The existing Cloudflare Worker endpoint is outside this repository; its security and data-retention behavior are not verified.
+- AntiGem is licensed under GPL-3.0. Preserve its license, notices and corresponding-source obligations in any redistribution. Review every dependency's license as well.
+
+## CI
+
+The `.github/workflows/android.yml` workflow is intentionally review-only. It runs patch validation and `:app:testDebugUnitTest`; it does not build, upload, sign or publish an APK.
+
+## Implementation plan
+
+See [HOSSAM_AI_ULTIMATE_PLAN.md](HOSSAM_AI_ULTIMATE_PLAN.md) for architecture, preservation constraints, phases and release gates.
 
 ## Upstream
-https://github.com/flutterclaw/flutterclaw
 
-## Hermes Agent backend (new)
+- AntiGem: https://github.com/antigem/antigem
+- Hermes Agent deployment starter: [hermes/README_AR.md](hermes/README_AR.md)
 
-A deployment starter kit for the official Nous Research Hermes Agent is available in [`hermes/`](hermes/README_AR.md).
-
-- [Arabic deployment guide](hermes/README_AR.md)
-- [Docker Compose](hermes/compose.yaml)
-- [Hermes configuration template](hermes/config.yaml.example)
-
-**Architecture note:** the existing Android APK workflow still builds the current FlutterClaw-based client. The Hermes backend is a separate self-hosted service. The current Android client is not yet wired to Hermes' gateway protocol; do not treat this repository as a completed Hermes-branded APK. Remote access requires HTTPS and authentication. Keep all credentials out of Git.
+Hermes is currently a separate deployment starter, not an integrated Android agent backend. It must not be represented as integrated until an authenticated adapter and protocol tests exist.
