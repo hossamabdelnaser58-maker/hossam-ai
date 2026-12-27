@@ -118,7 +118,7 @@ private fun SettingsScreen(onBack: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             SetCardRow(title = "حسام AI", subtitle = "مساعدك الشخصي — اتعمل لحسام عبد الناصر")
             Spacer(Modifier.height(10.dp))
-            SetCardRow(title = "المحادثات بتتخزن فين", subtitle = "على الموبايل بس. السؤال بيروح للسيرفر ومفيش حاجة بتتخزن هناك.")
+            SetCardRow(title = "الخصوصية", subtitle = "رسائلك تُرسل إلى خدمة سحابية للمعالجة. لا ترسل كلمات مرور أو بيانات حساسة؛ مدة الاحتفاظ تعتمد على سياسة الخادم.")
         }
     }
 }
