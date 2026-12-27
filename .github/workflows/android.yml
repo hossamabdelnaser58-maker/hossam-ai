@@ -1,81 +1,102 @@
-name: build-hossam-ai
+name: HOSSAM AI Ultimate - quality gates
+
 on:
-  workflow_dispatch:
   push:
-    branches: [ main ]
-    paths-ignore:
-      - '.github/**'
+    branches:
+      - feat/hossam-ai-ultimate-antigem
+  pull_request:
+    branches:
+      - main
+      - feat/hossam-ai-ultimate-antigem
+  workflow_dispatch:
+
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: ultimate-quality-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build:
+  source-and-patch-checks:
+    name: Source and patch validation (no APK)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validate Python patch syntax
+        run: python -m compileall -q hossam scripts
+
+      - name: Verify signing material is not committed
+        run: |
+          test ! -e hossam/release.jks.b64
+          if git ls-files | grep -E '(^|/)(release|upload|signing).*\.(jks|keystore|p12)$|\.jks\.b64$'; then
+            echo "Signing material must never be committed."
+            exit 1
+          fi
+
+      - name: Run repository quality gates
+        run: python scripts/quality_gate.py
+
+  upstream-patch-and-unit-tests:
+    name: AntiGem patch + unit tests (no APK)
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - name: Checkout this repo (the patch files)
+      - name: Checkout feature branch
         uses: actions/checkout@v4
-      - name: Clone AntiGem (GPLv3) v2.0.9 with its submodules
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install icon build dependency
+        run: python -m pip install --disable-pip-version-check pillow
+
+      - name: Clone pinned AntiGem source
         run: |
           git clone --depth 1 --branch v2.0.9 --recurse-submodules --shallow-submodules https://github.com/antigem/antigem.git app-src
-      - name: Apply the Hossam AI identity patch
+
+      - name: Apply HOSSAM AI patch twice (idempotence check)
         run: |
-          python3 -m pip install --quiet --disable-pip-version-check pillow
-          python3 hossam/patch.py app-src
-      - name: JDK 21
+          python hossam/patch.py app-src
+          python hossam/patch.py app-src
+
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
-      - name: Go 1.26
+
+      - name: Set up Go 1.26
         uses: actions/setup-go@v5
         with:
           go-version: '1.26.x'
           cache: false
-      - name: Android SDK 37.2, build-tools 37.0.0, NDK 27.1.12297006
+
+      - name: Configure Android SDK
         run: |
           SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
           echo "sdk.dir=$SDK" > app-src/local.properties
           yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
           "$SDK/cmdline-tools/latest/bin/sdkmanager" --install "platform-tools" "platforms;android-37.2" "build-tools;37.0.0" "ndk;27.1.12297006"
           echo "ANDROID_NDK_HOME=$SDK/ndk/27.1.12297006" >> "$GITHUB_ENV"
-      - name: Build the signed release APK
+
+      - name: Run Android unit tests (does not package an APK)
         working-directory: app-src
+        run: ./gradlew --no-daemon --max-workers=2 --stacktrace :app:testDebugUnitTest
+
+      - name: Confirm no APK was produced
         run: |
-          set -o pipefail
-          ./gradlew --no-daemon --max-workers=2 --stacktrace -x lintVitalRelease -Pnetcap=bundle :app:assembleRelease 2>&1 | tee ../build.log
-      - name: Publish the build log on failure
-        if: failure()
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: log-${{ github.run_number }}
-          name: build log ${{ github.run_number }}
-          files: build.log
-          fail_on_unmatched_files: false
-      - name: Verify the APK
-        run: |
-          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
-          shopt -s nullglob
-          found=0
-          for apk in app-src/app/build/outputs/apk/*/*.apk; do
-            found=1
-            echo "== $apk"; ls -l "$apk"; sha256sum "$apk"
-            "$SDK/build-tools/37.0.0/aapt2" dump badging "$apk" | head -3
-            "$SDK/build-tools/37.0.0/apksigner" verify --print-certs "$apk"
-          done
-          if [ "$found" -eq 0 ]; then echo "no APK was produced"; exit 1; fi
-      - name: Upload the APK and the log
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: hossam-ai-apk
-          path: |
-            app-src/app/build/outputs/apk/release/*.apk
-            build.log
-      - name: Publish the APK as a release asset
-        if: success()
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: build-${{ github.run_number }}
-          name: Hossam AI build ${{ github.run_number }}
-          files: app-src/app/build/outputs/apk/release/*.apk
-          fail_on_unmatched_files: true
+          if find app-src -type f -name '*.apk' -print -quit | grep -q .; then
+            echo "Unexpected APK output; this workflow is review-only."
+            exit 1
+          fi
