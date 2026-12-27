@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 APP = os.path.join(ROOT, "app", "src", "main")
 RES = os.path.join(APP, "res")
 
-LABEL = "\u062d\u0633\u0627\u0645 AI"          # Hossam AI in Arabic
+LABEL = "HOSSAM AI"                              # Product display name
 BG = "#FF10141D"                                # Midnight
 ICON_BG = "#FF18232D"                           # Graphite behind the mark
 
