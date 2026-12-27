@@ -164,40 +164,9 @@ def patch_label():
         log("WARNING: no app_name resource found - the label is unchanged")
 
 
-# ------------------------------------------------------------- Arabic locale
-LOCALE_BLOCK = """
-        // Hossam AI: the app speaks Arabic first, right to left, without the user changing a setting.
-        if (android.os.Build.VERSION.SDK_INT >= 33) {
-            try {
-                getSystemService(android.app.LocaleManager::class.java)
-                    ?.applicationLocales = android.os.LocaleList.forLanguageTags("ar")
-            } catch (t: Throwable) {
-                // never let this stop the app from starting
-            }
-        }
-"""
-
-
-def patch_locale():
-    path = os.path.join(APP, "java", "ai", "antigem", "AntiGemApplication.kt")
-    src = read(path)
-    if "forLanguageTags(\"ar\")" in src:
-        log("locale patch already applied")
-        return
-    marker = "    override fun onCreate() {"
-    idx = src.find(marker)
-    if idx < 0:
-        log("WARNING: onCreate not found in AntiGemApplication.kt")
-        return
-    sup = src.find("super.onCreate()", idx)
-    if sup < 0:
-        log("WARNING: super.onCreate() not found")
-        return
-    end = sup + len("super.onCreate()")
-    src = src[:end] + "\n" + LOCALE_BLOCK + src[end:]
-    write(path, src)
-    log("Arabic locale applied on every launch")
-
+# ---------------------------------------------------------- locale policy
+# Do not force a device language. AntiGem follows the user's Android language;
+# Arabic RTL is applied by HOSSAM-owned screens where appropriate.
 
 
 def safe_mark(text):
@@ -233,23 +202,10 @@ def drop_foojay():
         log("WARNING: foojay plugin present but not matched")
 
 
-# ---------------------------------------------------------------- signing key
-def install_signing():
-    """Give the release build a stable key so every future build installs over the last one.
-
-    AntiGem's release signingConfig already expects app/release.jks with alias "antigem" and the
-    password "123456", so the keystore only has to be put where it looks.
-    """
-    b64 = os.path.join(HERE, "release.jks.b64")
-    if not os.path.exists(b64):
-        log("WARNING: no release.jks.b64 - the release build will not be signed")
-        return
-    raw = base64.b64decode("".join(read(b64).split()))
-    path = os.path.join(ROOT, "app", "release.jks")
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "wb") as f:
-        f.write(raw)
-    log("release keystore -> app/release.jks (%d bytes)" % len(raw))
+# ---------------------------------------------------------------- signing policy
+# Release signing is intentionally not performed by this patch. CI must never
+# read a keystore from the repository. A future reviewed release workflow may
+# load a rotated keystore from protected GitHub Actions secrets.
 
 
 # ---------------------------------------------------------------- home screen
@@ -357,11 +313,9 @@ if __name__ == "__main__":
         sys.exit("not an AntiGem checkout: " + APP)
     build_icons()
     build_mark()
-    install_signing()
     drop_foojay()
     build_splash()
     patch_label()
-    patch_locale()
     if "--identity-only" in sys.argv:
         log("identity only: leaving AntiGem's own screens alone")
     else:
